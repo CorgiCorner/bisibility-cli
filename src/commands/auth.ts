@@ -11,7 +11,13 @@ import { renderJson, renderKeyValues } from "../format.js";
 import { loginWithPkce } from "../oauth.js";
 import { type ParsedArgs, getStringFlag, hasFlag } from "../parser.js";
 
-import { CliError, type Client, type CommandContext, settingsAndClient } from "../context.js";
+import {
+  CLI_CLIENT_HEADERS,
+  CliError,
+  type Client,
+  type CommandContext,
+  settingsAndClient,
+} from "../context.js";
 
 export function authScope(args: ParsedArgs) {
   const scope = getStringFlag(args, "scope") ?? "admin";
@@ -58,6 +64,7 @@ export async function commandAuthLogin(ctx: CommandContext) {
     const client = new BisibilityClient({
       accessToken: oauth.accessToken,
       baseUrl: settings.baseUrl,
+      headers: CLI_CLIENT_HEADERS,
       ...(ctx.deps.fetch ? { fetch: ctx.deps.fetch } : {}),
     });
     issued = await client.account.tokens.create({ expires_in_days: expiresInDays, name, scope });
@@ -101,6 +108,7 @@ export async function commandAuthLogout(ctx: CommandContext) {
     const client = new BisibilityClient({
       apiKey: settings.apiKey,
       baseUrl: settings.baseUrl,
+      headers: CLI_CLIENT_HEADERS,
       ...(ctx.deps.fetch ? { fetch: ctx.deps.fetch } : {}),
     });
     await client.account.tokens.revoke("current");
@@ -124,7 +132,11 @@ export async function commandAuthLogout(ctx: CommandContext) {
 export async function commandAuthStatus(ctx: CommandContext) {
   const { client: anonymousClient, settings } = await settingsAndClient(ctx, false);
   const client = settings.apiKey
-    ? new BisibilityClient({ apiKey: settings.apiKey, baseUrl: settings.baseUrl })
+    ? new BisibilityClient({
+        apiKey: settings.apiKey,
+        baseUrl: settings.baseUrl,
+        headers: CLI_CLIENT_HEADERS,
+      })
     : anonymousClient;
   const base = {
     apiKey: redactSecret(settings.apiKey),

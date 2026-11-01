@@ -4,7 +4,7 @@ import { loadSettings } from "../config.js";
 import { renderJson, renderKeyValues } from "../format.js";
 import { getStringFlag, hasFlag } from "../parser.js";
 
-import { CliError, type CommandContext, required } from "../context.js";
+import { CLI_CLIENT_HEADERS, CliError, type CommandContext, required } from "../context.js";
 
 // The public API is served under `/api/v1`, but the migration workflow targets a
 // separate cloud host (`cloudUrl`) that may differ from the API base URL. Cross-
@@ -72,6 +72,7 @@ export function rankHistoryLength(value: unknown) {
 function cloudClient(ctx: CommandContext, cloudUrl: string, migrationToken?: string) {
   return new BisibilityClient({
     baseUrl: cloudApiBaseUrl(cloudUrl),
+    headers: CLI_CLIENT_HEADERS,
     ...(migrationToken ? { apiKey: migrationToken } : {}),
     ...(ctx.deps.fetch ? { fetch: ctx.deps.fetch } : {}),
   });

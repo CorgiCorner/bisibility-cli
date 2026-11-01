@@ -184,6 +184,9 @@ export function tagsFromArgs(args: ParsedArgs) {
   return [...new Set([...repeated, ...commaSeparated])];
 }
 
+/** Declares the CLI as the request origin for usage reporting on every SDK request. */
+export const CLI_CLIENT_HEADERS = { "X-Bisibility-Source": "cli" } as const;
+
 export async function settingsAndClient(ctx: CommandContext, requiresApiKey = true) {
   const settings = await loadSettings(ctx.args, ctx.deps);
   if (requiresApiKey && !settings.apiKey) {
@@ -199,6 +202,7 @@ export async function settingsAndClient(ctx: CommandContext, requiresApiKey = tr
   const client = new BisibilityClient({
     ...(apiKey ? { apiKey } : {}),
     baseUrl: settings.baseUrl,
+    headers: CLI_CLIENT_HEADERS,
     ...(projectId ? { projectId } : {}),
   });
   return { client, settings };

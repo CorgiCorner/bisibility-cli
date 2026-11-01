@@ -1300,6 +1300,7 @@ describe("keywords commands", () => {
     expect(sdk.BisibilityClient).toHaveBeenCalledWith({
       apiKey,
       baseUrl: "https://api.test/api/v1",
+      headers: { "X-Bisibility-Source": "cli" },
     });
     expect(sdk.client.addKeywords).toHaveBeenCalledWith("prj_a10000000000000000000000", {
       keywords: [
@@ -4189,7 +4190,10 @@ describe("cost commands", () => {
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain("dataforseo");
     expect(result.stdout).toContain("monthly cost usd");
-    expect(sdk.BisibilityClient).toHaveBeenCalledWith({ baseUrl: "https://api.test/api/v1" });
+    expect(sdk.BisibilityClient).toHaveBeenCalledWith({
+      baseUrl: "https://api.test/api/v1",
+      headers: { "X-Bisibility-Source": "cli" },
+    });
     expect(sdk.client.getCostEstimate).toHaveBeenCalledWith({
       devices: 2,
       frequency: "weekly",
@@ -6192,6 +6196,7 @@ describe("cloud import", () => {
     expect(sdk.BisibilityClient).toHaveBeenCalledWith({
       apiKey: "mig_token",
       baseUrl: "https://cloud.test/api/v1",
+      headers: { "X-Bisibility-Source": "cli" },
     });
     expect(sdk.client.importCloudExport).toHaveBeenCalledOnce();
     expect(sdk.client.importCloudExport).toHaveBeenCalledWith(pkg);
@@ -6297,7 +6302,10 @@ describe("cloud import", () => {
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain("app version       1.2.3");
     expect(result.stdout).toContain("schema versions   5");
-    expect(sdk.BisibilityClient).toHaveBeenCalledWith({ baseUrl: "https://cloud.test/api/v1" });
+    expect(sdk.BisibilityClient).toHaveBeenCalledWith({
+      baseUrl: "https://cloud.test/api/v1",
+      headers: { "X-Bisibility-Source": "cli" },
+    });
   });
 });
 
@@ -6616,6 +6624,7 @@ describe("auth status", () => {
       expect.objectContaining({
         accessToken: "oauth_access",
         baseUrl: "https://eu.bisibility.com/api/v1",
+        headers: { "X-Bisibility-Source": "cli" },
       }),
     );
   });
@@ -6901,6 +6910,7 @@ describe("auth status", () => {
     expect(sdk.BisibilityClient).toHaveBeenLastCalledWith({
       apiKey,
       baseUrl: "https://api.test/api/v1",
+      headers: { "X-Bisibility-Source": "cli" },
     });
   });
 
@@ -6942,5 +6952,39 @@ describe("auth status", () => {
 
     const badConfig = await runCli(["config", "show", "apiKey"], deps());
     expect(badConfig.stderr).toContain("Config command must be get, set, unset, or path");
+  });
+});
+
+describe("usage source header", () => {
+  it("declares the CLI as the request origin on settings and cloud clients", async () => {
+    sdk.client.getCostEstimate.mockResolvedValueOnce({ data: costEstimate() });
+    sdk.client.getCloudImportCompatibility.mockResolvedValueOnce({
+      app_version: "1.2.3",
+      latest_migration: "0042",
+      schema_versions_supported: [5],
+    });
+
+    const estimate = await runCli(
+      ["cost", "estimate", "--keywords", "10"],
+      deps({ env: { BISIBILITY_BASE_URL: "https://api.test/api/v1" } }),
+    );
+    const compat = await runCli(
+      ["cloud", "compat", "--cloud-url", "https://cloud.test"],
+      deps({ env: {} }),
+    );
+
+    expect(estimate.exitCode).toBe(0);
+    expect(compat.exitCode).toBe(0);
+    const calls = sdk.BisibilityClient.mock.calls as unknown as [
+      { baseUrl?: unknown; headers?: unknown },
+    ][];
+    const configs = calls.map(([config]) => config);
+    expect(configs.map((config) => config.baseUrl)).toEqual([
+      "https://api.test/api/v1",
+      "https://cloud.test/api/v1",
+    ]);
+    for (const config of configs) {
+      expect(config.headers).toEqual({ "X-Bisibility-Source": "cli" });
+    }
   });
 });

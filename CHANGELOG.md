@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.19.1 - 2026-11-01
+
+- Every API request declares its origin with `X-Bisibility-Source: cli` for usage reporting.
+
 ## 0.19.0 - 2026-10-25
 
 - Add check summary policy, threshold, and provider incident notification flags; deprecate `--check-in-app` and display API update warnings.
