@@ -48,6 +48,7 @@ Commands:
   unlink                       Remove the nearest directory project link
   api-keys ...                 Manage account or project API keys
   alerts ...                   Manage alert rules and triggered alerts
+  schedules ...                List and change tracking and data sync schedules
   sitemaps ...                 Manage sitemap monitors
   team ...                     Manage team members and invites
   providers ...                Manage provider connections
@@ -471,6 +472,10 @@ export function costHelp() {
 
 Cost commands call anonymous endpoints and work without an API key.
 
+A DataForSEO check that finds an altered Google page may be read once more. The
+monthly cost prices one read per check; when a check may be read twice the
+estimate also prints the reads per check and the maximum monthly cost.
+
 Estimate options:
   --keywords <count>           Keyword count, required
   --devices <n>                Devices per keyword, 1 or 2, defaults to 1
@@ -606,6 +611,63 @@ Options:
   --json                       Print JSON
 
 Mute and mark-read change alert state for the whole project team.
+`;
+}
+
+export function schedulesHelp() {
+  return `Usage:
+  bisibility schedules list [options]
+  bisibility schedules show <schedule-id> [options]
+  bisibility schedules create --kind <rank|ai> --name <name> [options]
+  bisibility schedules update <schedule-id> [options]
+  bisibility schedules pause <schedule-id> [options]
+  bisibility schedules resume <schedule-id> [options]
+  bisibility schedules archive <schedule-id> [options]
+  bisibility schedules restore <schedule-id>
+  bisibility schedules move <keyword-id...> --to <schedule-id|manual> [options]
+
+Schedule IDs start with sch_ (rank), ais_ (AI), lmn_ (local monitor), or dsy_ (data sync).
+
+Shared options:
+  --project <id>, -p <id>      Project ID
+  --json                       Print the API resource as JSON
+
+List options:
+  --kind <kind>                rank, local_monitor, ai, domain_rating, search_console_import,
+                               page_indexing, or sitemap_fetch
+  --state <state>              active, paused, or archived; omit for active and paused
+  --limit <n>                  Page size, maximum 200
+  --cursor <cursor>            Continuation cursor; keep the same filters
+
+Create and update options:
+  --kind <rank|ai>             Schedule kind for create
+  --name <name>                Schedule name
+  --frequency <frequency>      Rank: paused, manual, daily, weekly, monthly, or custom_cron
+  --cron-expression <cron>     Rank custom_cron expression, or the AI schedule cron
+  --clear-cron-expression      Rank update: clear the cron expression
+  --time-of-day <HH:MM>        Rank: time of day for the check
+  --timezone <tz>              IANA timezone name
+  --jitter-minutes <n>         Rank: jitter from 0 through 120 minutes
+  --serp-depth <n>             Rank: 10, 20, 50, or 100 results per check
+  --provider-policy <policy>   Rank: provider routing policy
+  --config-json <json>         AI: configuration object
+  --enabled <true|false>       AI create: start active or paused
+  --input-json <json>          Full request body instead of the flags above
+
+Move options:
+  --to <schedule-id|manual>    Rank schedule (sch_) for the keywords, or manual
+  --keyword-id <id>            Keyword ID, can be repeated, in addition to positional IDs
+  --keyword-ids <a,b,c>        Comma separated keyword IDs
+
+Write options:
+  --yes                        Confirm a cost increase without the interactive prompt
+  --dry-run                    Print the cost preview and change nothing
+  --idempotency-key <key>      Retry-safe key for the write
+
+Create, update, resume, and move preview the change first. When it raises recurring
+cost, the command shows the monthly cost before and after and asks for confirmation;
+without a terminal it stops unless --yes is passed. Pause and archive never raise cost.
+The API has no restore operation for archived schedules yet; restore them in the app.
 `;
 }
 
@@ -968,6 +1030,7 @@ const helpByCommand: Readonly<Record<string, () => string>> = {
   projects: projectsHelp,
   providers: providersHelp,
   saved: savedHelp,
+  schedules: schedulesHelp,
   signals: signalsHelp,
   sitemaps: sitemapsHelp,
   team: teamHelp,

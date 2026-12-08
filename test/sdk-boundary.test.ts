@@ -22,6 +22,7 @@ const approvedNamespaces = new Set([
   "providers",
   "rankChecks",
   "savedViews",
+  "schedules",
   "signals",
   "sitemapMonitors",
   "system",

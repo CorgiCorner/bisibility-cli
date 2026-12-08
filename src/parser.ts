@@ -42,6 +42,7 @@ export const booleanFlags = new Set([
   "revoke",
   "use",
   "version",
+  "yes",
 ]);
 
 export const valueFlags = new Set([
@@ -110,6 +111,7 @@ export const valueFlags = new Set([
   "keyword-ids",
   "keyword-limit",
   "keywords",
+  "kind",
   "label",
   "language-code",
   "limit",
@@ -135,6 +137,7 @@ export const valueFlags = new Set([
   "provider",
   "provider-api-key",
   "provider-id",
+  "provider-policy",
   "query",
   "range",
   "role",
@@ -149,6 +152,7 @@ export const valueFlags = new Set([
   "sort",
   "source",
   "start-date",
+  "state",
   "status",
   "tag",
   "tags",
@@ -157,6 +161,7 @@ export const valueFlags = new Set([
   "target-type",
   "target-url",
   "threshold-position",
+  "time-of-day",
   "timezone",
   "tracking-scope",
   "to",

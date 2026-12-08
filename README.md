@@ -322,6 +322,30 @@ default language and an `@language` suffix selects another supported country-lan
 The schedule options (`--frequency`, `--cron-expression`, `--jitter-minutes`, `--timezone`) are
 replaced as a whole. `--serp-depth` accepts 10, 20, 50 or 100 and keeps the stored depth when omitted.
 
+### Schedules
+
+Schedules cover rank tracking, AI prompts, Local monitors, and data syncs. IDs start with
+`sch_`, `ais_`, `lmn_`, or `dsy_`. Set `SCHEDULE_ID` and `KEYWORD_ID` to IDs returned by
+`schedules list` and `keywords list`.
+
+```sh
+bisibility schedules list --kind rank
+bisibility schedules show "$SCHEDULE_ID" --json
+bisibility schedules create --kind rank --name "Weekly" --frequency weekly
+bisibility schedules update "$SCHEDULE_ID" --frequency daily --dry-run
+bisibility schedules pause "$SCHEDULE_ID"
+bisibility schedules move "$KEYWORD_ID" --to "$SCHEDULE_ID"
+bisibility schedules move "$KEYWORD_ID" --to manual
+```
+
+`create`, `update`, `resume`, and `move` preview the change first. When it raises recurring
+cost, the command prints the monthly cost before and after and asks for confirmation. Without
+an interactive terminal it stops unless you pass `--yes`. `--dry-run` prints the preview and
+changes nothing. `--json` prints the API resource unchanged.
+
+The API cannot restore an archived schedule yet. `schedules restore` says so and changes
+nothing; restore archived schedules in the Bisibility app.
+
 ### Providers
 
 ```sh
@@ -368,7 +392,7 @@ a full-depth no-match, and retained projections do not replay historical rank co
 | Group | Purpose |
 | --- | --- |
 | `auth`, `config`, `link`, `unlink` | Authentication and local project selection |
-| `projects`, `keywords`, `check` | Core rank-tracking workflows |
+| `projects`, `keywords`, `check`, `schedules` | Core rank-tracking workflows |
 | `backlinks`, `domain-overview`, `analytics`, `signals` | Research, traffic analytics, and events |
 | `cost`, `locations` | Public cost estimates and location discovery |
 | `alerts`, `sitemaps` | Alert rules, triggered alerts, and sitemap monitoring |

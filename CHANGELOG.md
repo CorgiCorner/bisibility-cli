@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-08
+
+- `cost estimate` prints `max reads per check` and `max monthly cost usd` when a rank check may be read twice to recover an altered Google page. `monthly cost usd` still prices one read per check, so the two rows give a from/maximum range.
+- Add `bisibility schedules list|show|create|update|pause|resume|archive|move`. Changes that raise recurring cost show the monthly cost before and after and ask for confirmation or `--yes`; schedule review and conflict errors are explained. `schedules restore` reports that the API cannot restore archived schedules yet.
+- Use `@bisibility/sdk` 0.25.0, including schedule previews and reviewed changes, `pagespeed` provider selection, and AI Overview saved-view compatibility.
+
 ## 0.19.1 - 2026-11-01
 
 - Every API request declares its origin with `X-Bisibility-Source: cli` for usage reporting.

@@ -3557,7 +3557,7 @@ describe("rank checks", () => {
     );
     expect(invalid.exitCode).toBe(1);
     expect(invalid.stderr).toContain(
-      "--provider-id must be one of dataforseo, ga4, gsc, plausible, serpapi",
+      "--provider-id must be one of dataforseo, ga4, gsc, pagespeed, plausible, serpapi",
     );
   });
 
@@ -4190,6 +4190,8 @@ describe("cost commands", () => {
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain("dataforseo");
     expect(result.stdout).toContain("monthly cost usd");
+    expect(result.stdout).not.toContain("max reads per check");
+    expect(result.stdout).not.toContain("max monthly cost usd");
     expect(sdk.BisibilityClient).toHaveBeenCalledWith({
       baseUrl: "https://api.test/api/v1",
       headers: { "X-Bisibility-Source": "cli" },
@@ -4202,6 +4204,49 @@ describe("cost commands", () => {
       option: "standard",
       provider: "dataforseo",
     });
+  });
+
+  it("prints the maximum monthly cost when a check may be read twice", async () => {
+    const twoReadOption = {
+      key: "standard",
+      label: "Standard queue",
+      short_label: "Standard",
+      turnaround: "~5 min",
+      unit_cost_cents: 0.06,
+      unit_cost_usd: 0.0006,
+      fixed_surcharge_cents: 0.06,
+      fixed_surcharge_usd: 0.0006,
+      max_reads: 2,
+      max_top_100_check_cost_cents: 1.32,
+      max_top_100_check_cost_usd: 0.0132,
+    };
+    sdk.client.getCostEstimate.mockResolvedValueOnce({
+      data: costEstimate({
+        monthly_checks: 30,
+        monthly_cost_cents: 3.5999999999999996,
+        monthly_cost_usd: 0.036,
+        selected_option: twoReadOption,
+      }),
+    });
+
+    const result = await runCli(["cost", "estimate", "--keywords", "1"], deps());
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toMatch(/^monthly cost usd\s+0\.036$/m);
+    expect(result.stdout).toMatch(/^max reads per check\s+2$/m);
+    expect(result.stdout).toMatch(/^max monthly cost usd\s+0\.072$/m);
+
+    sdk.client.getCostEstimate.mockResolvedValueOnce({
+      data: costEstimate({
+        monthly_checks: null,
+        monthly_cost_cents: null,
+        monthly_cost_usd: null,
+        selected_option: twoReadOption,
+      }),
+    });
+    const unknownCadence = await runCli(["cost", "estimate", "--keywords", "1"], deps());
+    expect(unknownCadence.stdout).toMatch(/^max reads per check\s+2$/m);
+    expect(unknownCadence.stdout).toMatch(/^max monthly cost usd\s+-$/m);
   });
 
   it("estimates cost for a plan provider as JSON", async () => {

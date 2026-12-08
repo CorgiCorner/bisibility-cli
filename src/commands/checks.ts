@@ -121,7 +121,14 @@ export function rankCheckListFilters(args: ParsedArgs): ListRankChecksOptions {
   return filters;
 }
 
-export const PROVIDER_IDS = ["dataforseo", "ga4", "gsc", "plausible", "serpapi"] as const;
+export const PROVIDER_IDS = [
+  "dataforseo",
+  "ga4",
+  "gsc",
+  "pagespeed",
+  "plausible",
+  "serpapi",
+] as const;
 
 export function parseProviderId(value: string): ProviderId {
   if ((PROVIDER_IDS as readonly string[]).includes(value)) {

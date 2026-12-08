@@ -1,4 +1,8 @@
-import { BisibilityApiError } from "@bisibility/sdk";
+import {
+  BisibilityApiError,
+  BisibilityScheduleConflictError,
+  BisibilityScheduleReviewRequiredError,
+} from "@bisibility/sdk";
 import { handlers as alertHandlers } from "./commands/alerts.js";
 import { handlers as analyticsHandlers } from "./commands/analytics.js";
 import { handlers as apiKeyHandlers } from "./commands/api-keys.js";
@@ -21,6 +25,7 @@ import { handlers as projectHandlers } from "./commands/projects.js";
 import { handlers as providerHandlers } from "./commands/providers.js";
 import { dispatchLocal, dispatchRuns } from "./commands/retained-reports.js";
 import { handlers as savedHandlers } from "./commands/saved.js";
+import { handlers as scheduleHandlers } from "./commands/schedules.js";
 import { handlers as signalHandlers } from "./commands/signals.js";
 import { handlers as sitemapHandlers } from "./commands/sitemaps.js";
 import { handlers as teamHandlers } from "./commands/team.js";
@@ -77,6 +82,7 @@ const commandHandlers: Readonly<Record<string, CommandHandler>> = {
   projects: projectHandlers.default,
   providers: providerHandlers.default,
   saved: savedHandlers.default,
+  schedules: scheduleHandlers.default,
   signals: signalHandlers.default,
   sitemaps: sitemapHandlers.default,
   team: teamHandlers.default,
@@ -122,8 +128,32 @@ function problemExtensionSuffix(error: BisibilityApiError) {
   return details.length ? ` Details: ${details.join("; ")}.` : "";
 }
 
+const SCHEDULE_CONFLICT_HINTS: Readonly<Record<BisibilityScheduleConflictError["code"], string>> = {
+  schedule_review_stale:
+    "The schedule or its price changed after the cost preview. Run the command again to get a fresh preview.",
+  data_sync_connection_required:
+    "This data sync needs its integration connected. Reconnect it in the Bisibility app, then try again.",
+  schedule_local_conflict:
+    "The local monitor changed at the same time. Check it with 'bisibility schedules show', then try again.",
+};
+
+function scheduleProblemMessage(error: BisibilityApiError) {
+  const detail = error.problem?.detail ?? error.message;
+  if (error instanceof BisibilityScheduleReviewRequiredError) {
+    return `API error ${error.status} (${error.code}): ${detail} This change raises recurring cost and needs a cost review. Use 'bisibility schedules move' or 'bisibility schedules update', which preview the cost and ask for confirmation.`;
+  }
+  if (error instanceof BisibilityScheduleConflictError) {
+    const reason = error.problem.details?.reason;
+    const reasonSuffix = typeof reason === "string" && reason ? ` Reason: ${reason}.` : "";
+    return `API error ${error.status} (${error.code}): ${detail}${reasonSuffix} ${SCHEDULE_CONFLICT_HINTS[error.code]}`;
+  }
+  return undefined;
+}
+
 function errorMessage(error: unknown) {
   if (error instanceof BisibilityApiError) {
+    const scheduleMessage = scheduleProblemMessage(error);
+    if (scheduleMessage) return scheduleMessage;
     const detail = error.problem?.detail ?? error.message;
     return `API error ${error.status}: ${detail}${problemExtensionSuffix(error)}${retryAfterSuffix(error)}`;
   }

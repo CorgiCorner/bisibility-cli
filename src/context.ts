@@ -47,6 +47,8 @@ export type RunProcess = (
 ) => Promise<number>;
 
 export type CliDeps = ConfigDeps & {
+  /** Asks the user to confirm a change; defaults to an interactive terminal prompt. */
+  confirm?: (question: string) => Promise<boolean>;
   fetch?: FetchLike;
   hostName?: () => string;
   now?: () => Date;
@@ -281,6 +283,20 @@ export async function promptForProject(projects: readonly Project[]) {
       return projects[index - 1]?.id;
     }
     return answer || undefined;
+  } finally {
+    prompt.close();
+  }
+}
+
+/** Interactive yes/no prompt on stderr. Refuses without a terminal so nothing is confirmed implicitly. */
+export async function promptForConfirmation(question: string) {
+  if (!process.stdin.isTTY || !process.stderr.isTTY) {
+    return undefined;
+  }
+  const prompt = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    const answer = (await prompt.question(`${question} [y/N] `)).trim().toLowerCase();
+    return answer === "y" || answer === "yes";
   } finally {
     prompt.close();
   }

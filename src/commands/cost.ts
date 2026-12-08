@@ -1,8 +1,10 @@
-import type {
-  CostEstimate,
-  CostEstimateFrequency,
-  GetCostEstimateOptions,
-  ProviderRate,
+import {
+  type CostEstimate,
+  type CostEstimateFrequency,
+  type GetCostEstimateOptions,
+  type ProviderRate,
+  costEstimateMaxReads,
+  costEstimateMonthlyRangeUsd,
 } from "@bisibility/sdk";
 import { renderJson, renderKeyValues, renderTable } from "../format.js";
 import { type ParsedArgs, getStringFlag, hasFlag } from "../parser.js";
@@ -91,6 +93,26 @@ export function costEstimateInput(args: ParsedArgs): GetCostEstimateOptions {
   return input;
 }
 
+// Rounds away floating-point noise from multiplying a fractional dollar figure by the read count.
+function usd(value: number) {
+  return Number(value.toPrecision(12));
+}
+
+/**
+ * A check that may be read twice prices one read in `monthly_cost_usd`; the maximum rows say what
+ * the same cadence costs when every check makes every read. Single-read estimates keep the original
+ * rows only.
+ */
+function maxReadRows(estimate: CostEstimate): [string, number | null][] {
+  const maxReads = costEstimateMaxReads(estimate);
+  if (maxReads <= 1) return [];
+  const range = costEstimateMonthlyRangeUsd(estimate);
+  return [
+    ["max reads per check", maxReads],
+    ["max monthly cost usd", range === null ? null : usd(range.max)],
+  ];
+}
+
 export function costEstimateSummary(estimate: CostEstimate) {
   return renderKeyValues([
     ["provider", estimate.provider_id],
@@ -98,6 +120,7 @@ export function costEstimateSummary(estimate: CostEstimate) {
     ["monthly checks", estimate.monthly_checks],
     ["checks per run", estimate.checks_per_run],
     ["monthly cost usd", estimate.monthly_cost_usd],
+    ...maxReadRows(estimate),
     ["cost per check cents", estimate.effective_cost_per_check_cents],
     ["option", estimate.pricing_model === "flat" ? estimate.selected_option?.key : undefined],
     ["plan", estimate.pricing_model === "plan" ? estimate.selected_plan?.plan_key : undefined],

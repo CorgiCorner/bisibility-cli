@@ -82,6 +82,7 @@ describe("help text", () => {
     expect(domainOverviewHelp()).toContain("--location-code <code>");
     expect(domainOverviewHelp()).toContain("explicit --max-cost cap");
     expect(costHelp()).toContain("--keywords <count>");
+    expect(costHelp()).toContain("maximum monthly cost");
     expect(providersHelp()).toContain("--endpoint");
     expect(providersHelp()).toContain("Legacy true value promotes priority 0 during connect");
     expect(providersHelp()).toContain("Legacy no-op when used with providers primary");
