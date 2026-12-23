@@ -209,7 +209,7 @@ function keywordMetricInput(
   };
 }
 
-async function metricKeywords(ctx: CommandContext) {
+export async function keywordsFromFlags(ctx: CommandContext, maximum: number, label: string) {
   const inline = getStringFlag(ctx.args, "keywords");
   const file = getStringFlag(ctx.args, "file");
   if (inline && file) {
@@ -231,8 +231,8 @@ async function metricKeywords(ctx: CommandContext) {
   if (keywords.length === 0) {
     throw new CliError("Pass at least one non-empty keyword.");
   }
-  if (keywords.length > 700) {
-    throw new CliError("Keyword metrics accepts at most 700 keywords per request.");
+  if (keywords.length > maximum) {
+    throw new CliError(`${label} accepts at most ${maximum} keywords per request.`);
   }
   return keywords;
 }
@@ -365,7 +365,7 @@ export async function commandKeywordsMatch(ctx: CommandContext, rest: readonly s
 }
 
 export async function commandKeywordsMetrics(ctx: CommandContext) {
-  const keywords = await metricKeywords(ctx);
+  const keywords = await keywordsFromFlags(ctx, 700, "Keyword metrics");
   const { client, settings } = await settingsAndClient(ctx);
   const projectId = await resolveProjectId(client, ctx, settings.projectId);
   const response = await client.keywords.metrics.get(projectId, keywordMetricInput(keywords, ctx));

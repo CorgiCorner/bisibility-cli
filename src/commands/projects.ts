@@ -24,6 +24,7 @@ import {
   settingsAndClient,
   yesNo,
 } from "../context.js";
+import { measurementPolicy } from "./measurement-policy.js";
 
 /** SERP depths accepted by PATCH /projects/{project_id}/defaults, mirroring the SDK union. */
 const SERP_DEPTHS: readonly SerpDepth[] = [10, 20, 50, 100];
@@ -296,6 +297,15 @@ export async function commandProjects(ctx: CommandContext, rest: readonly string
             ["name", result.name],
           ]);
     }
+    case "measurement-policy": {
+      if (rest.length > 2) throw new CliError(`Unexpected argument ${rest[2]}.`);
+      // An empty ID is a mistake in a script, not a request for the current project.
+      const projectId =
+        rest[1] === undefined
+          ? await resolveProjectId(client, ctx, settings.projectId)
+          : assertPublicId(rest[1], "prj", "Project ID");
+      return measurementPolicy(ctx, client, projectId);
+    }
     case "defaults": {
       const projectId = assertPublicId(
         required(rest[1], "Pass a project ID."),
@@ -333,7 +343,7 @@ export async function commandProjects(ctx: CommandContext, rest: readonly string
     }
     default:
       throw new CliError(
-        "Projects command must be create, list, current, use, get, update, delete, or defaults.",
+        "Projects command must be create, list, current, use, get, update, delete, defaults, or measurement-policy.",
       );
   }
 }

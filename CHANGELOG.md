@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-23
+
+- Add `keywords weak-spots`: the sites with a low DataForSEO domain rank in Google's top 10, for up to 100 keywords. `--estimate` is free and `--max-cost 0` works only when every keyword has a stored check. Needs a Bisibility API version with keyword weak spots.
+- Add `analytics ai-search` for finalized AI Search clicks and impressions from Search Console.
+- Add `projects measurement-policy` to read and change the freshness windows of rank checks. Saving asks for confirmation or `--yes`.
+- Use `@bisibility/sdk` 0.26.0.
+
 ## 0.20.0 - 2026-12-08
 
 - `cost estimate` prints `max reads per check` and `max monthly cost usd` when a rank check may be read twice to recover an altered Google page. `monthly cost usd` still prices one read per check, so the two rows give a from/maximum range.

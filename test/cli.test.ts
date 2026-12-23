@@ -2083,7 +2083,7 @@ describe("keywords commands", () => {
 
     const badSubcommand = await runCli(["keywords", "remove"], deps());
     expect(badSubcommand.stderr).toContain(
-      "Keywords command must be add, list, get, update, delete, bulk, match, research, metrics, or suggest-ranked",
+      "Keywords command must be add, list, get, update, delete, bulk, match, research, metrics, suggest-ranked, or weak-spots",
     );
   });
 

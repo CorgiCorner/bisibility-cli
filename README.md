@@ -203,12 +203,19 @@ bisibility keywords add "rank tracker" "seo monitor" --location-key ES@en
 bisibility keywords list --all --json
 bisibility keywords research "rank tracker" --estimate --max-cost 6
 bisibility keywords metrics --file keywords.txt --json
+bisibility keywords weak-spots --file keywords.txt --estimate
+bisibility keywords weak-spots --keywords "rank tracker,seo monitor" --max-cost 5
 
 bisibility keywords get "$KEYWORD_ID"
 bisibility keywords update "$KEYWORD_ID" --frequency weekly
 bisibility check "$KEYWORD_ID"
 bisibility check get "$CHECK_ID"
 ```
+
+`keywords weak-spots` shows which sites in Google's top 10 have a low DataForSEO domain rank, for up
+to 100 keywords. It needs a DataForSEO connection and is paid; `--estimate` is free and
+`--max-cost 0` works only when every keyword was checked in the last 7 days. `not checked` means there
+is no stored check, and an unknown rank is never counted as weak.
 
 Use `keywords add --file <path>` for one keyword per line, or `--file -` for stdin. Blank lines
 and lines beginning with `#` are ignored.
@@ -282,6 +289,7 @@ ID cannot be passed to `check get`, which accepts a finished `check_` ID.
 ```sh
 bisibility locations search "warsaw" --country PL --limit 10 --json
 bisibility analytics traffic-snapshots --start-date 2026-07-01 --end-date 2026-07-07
+bisibility analytics ai-search --dimension page --period 28
 bisibility analytics sync --idempotency-key sync-2026-07-07
 bisibility signals create --source deploy --type deploy.completed --severity info
 bisibility signals list --source deploy --all
@@ -291,6 +299,9 @@ bisibility signals list --source deploy --all
 `--city` for city-level targeting or `--location-key` for a canonical market key. The CLI passes
 qualified keys such as `ES@en` directly to the API; no separate language flag is needed.
 
+`analytics ai-search` reads finalized AI Search clicks and impressions from Search Console. For Web
+Search they are already part of the Web Search totals, so do not add the two together.
+
 Signal payloads must be JSON objects no larger than 8KB after serialization. Writable signal
 sources are `api`, `cms`, and `deploy`.
 
@@ -298,6 +309,8 @@ sources are `api`, `cms`, and `deploy`.
 
 ```sh
 bisibility projects create --name "Example" --domain example.com --use
+bisibility projects measurement-policy
+bisibility projects measurement-policy --manual-ttl-ms 3600000 --yes
 bisibility projects defaults "$PROJECT_ID" --location-key ES@en --frequency daily
 bisibility export --format json --output dump.json
 ```

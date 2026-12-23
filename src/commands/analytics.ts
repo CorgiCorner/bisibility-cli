@@ -15,6 +15,7 @@ import {
 import { renderJson, renderKeyValues, renderTable } from "../format.js";
 import { getStringFlag, hasFlag } from "../parser.js";
 import { optionalPublicId } from "../public-id.js";
+import { aiSearchPerformance } from "./ai-search.js";
 
 function parseOffset(value: string | undefined) {
   if (value === undefined) return 0;
@@ -105,6 +106,8 @@ export async function commandAnalytics(ctx: CommandContext, rest: readonly strin
         ])}`;
   }
 
+  if (action === "ai-search") return aiSearchPerformance(ctx, client, projectId);
+
   if (action === "sync") {
     const idempotencyKey = getStringFlag(ctx.args, "idempotency-key");
     const result = await client.analytics.traffic.sync(
@@ -121,7 +124,9 @@ export async function commandAnalytics(ctx: CommandContext, rest: readonly strin
         ])}`;
   }
 
-  throw new CliError("Analytics command must be traffic-snapshots, query-stats, or sync.");
+  throw new CliError(
+    "Analytics command must be traffic-snapshots, query-stats, ai-search, or sync.",
+  );
 }
 
 export const handlers = { default: commandAnalytics };

@@ -32,6 +32,7 @@ Commands:
   keywords research <seed>     Research related keyword opportunities
   keywords metrics             Fetch metrics for keyword lists
   keywords suggest-ranked      Discover ranked keyword suggestions
+  keywords weak-spots          Find weak sites in Google's top 10
   locations search <query>     Search canonical location keys
   analytics ...                Read and synchronize traffic analytics
   check <keyword-id>           Run one rank check
@@ -92,6 +93,7 @@ export function keywordsHelp() {
   bisibility keywords research <seed> [options]
   bisibility keywords metrics [options]
   bisibility keywords suggest-ranked [options]
+  bisibility keywords weak-spots [options]
 
 Run "bisibility keywords <subcommand> --help" for details.
 `;
@@ -359,6 +361,35 @@ The monthly provider budget remains the hard stop.
 `;
 }
 
+export function keywordsWeakSpotsHelp() {
+  return `Usage:
+  bisibility keywords weak-spots --keywords <a,b,c> [options]
+  bisibility keywords weak-spots --file <path|-> [options]
+
+Options:
+  --project <id>, -p <id>      Project ID
+  --keywords <a,b,c>           Comma separated keywords, maximum 100
+  --file <path|->              Read one keyword per line; - reads stdin
+  --location-key <key>         Read results for its country and language (for example ES@en);
+                               defaults to the project's research market
+  --connection <id>            Eligible DataForSEO connection ID
+  --fresh                      Buy new Google results even when a stored check exists
+  --estimate                   Print the free cost estimate without spending
+  --max-cost <cents>           Best-effort maximum provider cost; 0 works only when every
+                               keyword has a stored check
+  --json                       Print the API response
+
+Shows which sites in Google's top 10 have a low DataForSEO domain rank (0 to 1000).
+A site under the threshold is a weak spot: a small site already ranks there, so the
+keyword is easier to win. An unknown rank is never weak, and your own site never counts.
+"not checked" means there is no stored check, not that there are no weak spots.
+
+This write-scope command makes a paid check on the project's DataForSEO account.
+No other provider supports it. Checks are stored for 7 days and shared with the
+API, MCP, and app. Use --estimate first when cost matters.
+`;
+}
+
 export function keywordsMatchHelp() {
   return `Usage:
   bisibility keywords match <text...> [options]
@@ -392,6 +423,7 @@ export function analyticsHelp() {
   return `Usage:
   bisibility analytics traffic-snapshots [options]
   bisibility analytics query-stats [options]
+  bisibility analytics ai-search [options]
   bisibility analytics sync [options]
 
 Read options:
@@ -405,6 +437,16 @@ Read options:
   --offset <n>                 Traffic snapshot offset, defaults to 0
   --limit <n>                  Result limit
   --json                       Print the raw API response
+
+AI Search options (dates are optional here):
+  --dimension <name>           date, page, country, or device; defaults to date
+  --search-type <type>         web, webMultimodal, or discover; defaults to web
+  --period <7|28|90>           Trailing days, instead of dates; defaults to 28
+  --property <property>        Search Console property; defaults to the project's property
+  --limit <n>                  Rows per page, 1 through 200; defaults to 50
+  --offset <n>                 Next offset printed by the previous page
+
+AI Search numbers are part of the same search type's totals. Do not add them together.
 
 Sync options:
   --project <id>, -p <id>      Project ID
@@ -498,6 +540,7 @@ export function projectsHelp() {
   bisibility projects update <project-id> [options]
   bisibility projects delete <project-id> [options]
   bisibility projects defaults <project-id> [options]
+  bisibility projects measurement-policy [project-id] [options]
 
 Shared options:
   --project <id>, -p <id>      Project ID fallback when the positional ID is omitted
@@ -538,6 +581,17 @@ The schedule options (--frequency, --cron-expression, --jitter-minutes, and
 --timezone) are replaced as a whole. --serp-depth is independent of the
 schedule: omitting it keeps the stored depth, as does the stored stop-on-match
 setting.
+
+Measurement policy (GET or PUT /projects/{id}/measurement-policy):
+With no option below, prints the freshness windows used by rank checks.
+
+  --manual-ttl-ms <ms|unset>   Freshness window for manual checks, in milliseconds
+  --cadence-grace-ms <ms|unset> Grace window beyond the schedule, in milliseconds
+  --expected-policy-epoch <n>  Save only if the policy still has this epoch
+  --yes                        Save without asking for confirmation
+
+A window that is not passed keeps its value. If the policy changed in the meantime,
+nothing is overwritten and the command reports a conflict.
 `;
 }
 
@@ -1021,6 +1075,7 @@ const helpByCommand: Readonly<Record<string, () => string>> = {
   "keywords:research": keywordsResearchHelp,
   "keywords:suggest-ranked": keywordsSuggestRankedHelp,
   "keywords:update": keywordsUpdateHelp,
+  "keywords:weak-spots": keywordsWeakSpotsHelp,
   locations: locationsHelp,
   local: localHelp,
   runs: runsHelp,

@@ -32,6 +32,7 @@ import { handlers as teamHandlers } from "./commands/team.js";
 import { handlers as tokenHandlers } from "./commands/tokens.js";
 import { handlers as upgradeHandlers } from "./commands/upgrade.js";
 import { handlers as viewHandlers } from "./commands/views.js";
+import { commandKeywordsWeakSpots } from "./commands/weak-spots.js";
 import { type CliDeps, CliError, type CliResult, type CommandContext } from "./context.js";
 import { VERSION, helpFor, mainHelp } from "./help.js";
 import { ArgParseError, type ParsedArgs, hasFlag, parseArgv } from "./parser.js";
@@ -41,10 +42,11 @@ type CommandHandler = (ctx: CommandContext, rest: readonly string[]) => Promise<
 
 async function dispatchKeywords(ctx: CommandContext, rest: readonly string[]) {
   const [action, ...actionRest] = rest;
+  if (action === "weak-spots") return commandKeywordsWeakSpots(ctx, actionRest);
   const handler = action ? keywordHandlers[action as keyof typeof keywordHandlers] : undefined;
   if (!handler)
     throw new CliError(
-      "Keywords command must be add, list, get, update, delete, bulk, match, research, metrics, or suggest-ranked.",
+      "Keywords command must be add, list, get, update, delete, bulk, match, research, metrics, suggest-ranked, or weak-spots.",
     );
   return handler(ctx, actionRest);
 }
